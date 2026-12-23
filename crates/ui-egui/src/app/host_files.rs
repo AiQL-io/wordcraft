@@ -23,6 +23,10 @@ const PAGE_KEEPS: &[&str] = &[
     "file.encrypt",
     "file.exportPdf",
     "file.exportPng",
+    "file.strictReport",
+    "file.versions",
+    "file.listTemplates",
+    "view.newWindow",
     // These two open their result as a new document beside this one.
     "mailings.finish",
     "mailings.labels",

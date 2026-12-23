@@ -336,6 +336,8 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
             let _ = app.run("ui.printCancel", json!({}));
         }
         app.print.settings.copies = app.printing.settings.copies;
+    } else if app.host_files() {
+        // Copies in other formats are the page's to make.
     } else if can_print {
         Text::new(tl!("Send the document straight to the system print dialog, or save a copy in another format below.")).show(ui);
     } else {
@@ -417,6 +419,9 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
         Err(e) => {
             Text::new(e.to_string()).tone(Tone::Bad).show(ui);
         }
+    }
+    if app.host_files() {
+        return;
     }
     // A rule sets the export formats apart from the print settings, as production's.
     Divider::horizontal().show(ui);
