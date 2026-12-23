@@ -354,7 +354,8 @@ impl PreferencesModel for OptionsModel<'_> {
                         b("general.miniToolbar", tl!("Show the mini toolbar when text is selected"), app.ui.mini_toolbar),
                         b("general.darkPage", tl!("Dark page (white text on black)"), app.session.view.dark_mode)
                             .help(tl!("Show documents with their colours inverted, like View › Switch Modes. Saving, printing and PDFs are unchanged.")),
-                        b("general.showCommunity", tl!("Show the community button in the title bar"), app.ui.show_discord),
+                        b("general.showCommunity", tl!("Show the community button in the title bar"), app.ui.show_discord)
+                            .visible(!app.host_files()),
                         b(
                             "general.fontDownloadNotice",
                             tl!("Tell me when a document's missing fonts can be downloaded"),
@@ -369,7 +370,8 @@ impl PreferencesModel for OptionsModel<'_> {
                     Some(tl!("Start-up")),
                     vec![b("general.startScreen", tl!("Show the Start screen when WordCraft starts"), app.ui.start_screen).help(tl!(
                         "On: WordCraft opens on File › Home, with a blank document, the templates and your recent documents. Off: it opens a blank document."
-                    ))],
+                    ))
+                    .visible(!app.host_files())],
                 ),
                 GroupSpec::new(
                     Some(tl!("Personalize")),
@@ -653,6 +655,10 @@ impl PreferencesModel for OptionsModel<'_> {
         let advanced = page_of("advanced", tl!("Advanced"), groups);
 
         let agents = PageSpec::custom("agents", tl!("Agents"));
+        // A page that keeps the files saves them its own way and offers its own agents.
+        if app.host_files() {
+            return vec![general, display, proofing, language, accessibility, advanced];
+        }
         vec![general, display, proofing, save, language, accessibility, advanced, agents]
     }
 

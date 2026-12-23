@@ -49,7 +49,7 @@ pub(crate) fn help_entries(app: &WordApp) -> Vec<HelpEntry> {
         .registry
         .all()
         .iter()
-        .filter(|c| !crate::dialogs::NOT_IN_SEARCH.contains(&c.id))
+        .filter(|c| !crate::dialogs::NOT_IN_SEARCH.contains(&c.id) && !app.host_keeps(c.id))
         .map(|c| {
             let command = if c.id == "view.paperColor" || c.id == "view.textSmoothing" {
                 CommandRef::with_params("file.options", json!({"pane": "general"}))

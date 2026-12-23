@@ -78,7 +78,7 @@ impl Bridge {
     /// Report unsaved changes to the host page, hear the files it sends, and let [`HostedFiles`]
     /// hand it the saves.
     pub fn connect(&self, services: &mut Services, intake: IntakeSender) {
-        self.listen(intake);
+        self.listen(intake, services.host_files);
         BRIDGE.with(|b| *b.borrow_mut() = Some(self.clone()));
         // The crate does not repeat a state it already reported.
         let host = self.host.clone();
@@ -108,10 +108,10 @@ impl Bridge {
     }
 
     /// Hear `wordcraft:open` and queue the file like a dropped one.
-    fn listen(&self, intake: IntakeSender) {
+    fn listen(&self, intake: IntakeSender, host_files: bool) {
         self.host.listen(move |message| {
             if let Message::Open { name, data } = message {
-                deliver_open(&intake, name.as_deref().unwrap_or("document"), &data);
+                deliver_open(&intake, name.as_deref().unwrap_or("document"), &data, host_files);
             }
         });
     }
@@ -121,7 +121,10 @@ impl Bridge {
 /// is untrusted input: an oversized one is refused before it is copied into the app's memory (the
 /// data's own length, not the host's claim). The crate has cleaned the name (and cut it to 255
 /// characters); a missing one comes as `None` and becomes `Document.docx`.
-fn deliver_open(intake: &IntakeSender, name: &str, data: &FileData) {
+///
+/// A page that keeps the files (`host_files`) sends the document itself, which must not be taken for one the user
+/// dropped: that is refused.
+fn deliver_open(intake: &IntakeSender, name: &str, data: &FileData, host_files: bool) {
     let name = if name == "document" { DEFAULT_NAME } else { name }.to_string();
     let FileData::Bytes(array) = data else {
         log::warn!("host file {name} came as a File; WordCraft reads bytes only; not opened");
@@ -129,6 +132,10 @@ fn deliver_open(intake: &IntakeSender, name: &str, data: &FileData) {
     };
     if data.size() > MAX_OPEN_BYTES as f64 {
         log::warn!("host file is {} bytes, over the {} MiB host open limit; not opened", data.size(), MAX_OPEN_BYTES >> 20);
+        return;
+    }
+    if host_files {
+        intake.open_bytes(name, Arc::from(array.to_vec()));
         return;
     }
     let file = DroppedFile { path: None, name, bytes: Some(Arc::from(array.to_vec())), handle: None };
