@@ -11,6 +11,10 @@ permissions:
   contents: read
 env:
   CARGO_INCREMENTAL: 0
+  # A smaller file to download: 74 MB instead of 133
+  CARGO_PROFILE_RELEASE_OPT_LEVEL: s
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+  CARGO_PROFILE_RELEASE_LTO: fat
   # The commit release.yml pins
   CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
 jobs:
