@@ -186,6 +186,7 @@ impl WordApp {
             fallback_chooser: _,
             // The current command's origin, set and cleared around it.
             ime_origin: _,
+            host_opening: _,
             user_origin: _,
             native_scale: _,
             software_drawing: _,

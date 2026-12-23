@@ -564,6 +564,8 @@ pub struct WordApp {
     /// Whether the current command was entered by an input method's own transaction. The engine
     /// uses it to keep IME commits from setting the application-change signal.
     pub(crate) ime_origin: bool,
+    /// While a file that came from outside the window is opened: the page that keeps the files sends the document itself.
+    pub(crate) host_opening: bool,
     /// Whether the current command is a user's ([`WordApp::run`]), not a script's or an agent's
     /// ([`WordApp::execute`]): only a user's command opens the dialog an engine request asks for.
     pub(crate) user_origin: bool,

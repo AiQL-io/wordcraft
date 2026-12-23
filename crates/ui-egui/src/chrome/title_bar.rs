@@ -31,7 +31,10 @@ use crate::WordApp;
 
 /// Fills the shell's title slot: the title bar, and what its title and Close report.
 pub(crate) fn show(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut WordApp) {
-    let title = if app.has_document() {
+    let title = if app.host_files() {
+        // The page names the document and says whether it is saved.
+        Title::new(String::new())
+    } else if app.has_document() {
         let state = if app.session.dirty {
             tl!("Edited")
         } else if app.session.path.is_some() {
@@ -95,10 +98,11 @@ const TITLE_FIT_GAP: f32 = 16.0;
 
 /// AutoSave and the Quick Access Toolbar, at the start of the bar; returns the rect they took.
 fn leading(app: &mut WordApp, ui: &mut Ui) -> Option<egui::Rect> {
-    let switch = autosave(app, ui);
+    // A page that keeps the files saves them itself.
+    let switch = (!app.host_files()).then(|| autosave(app, ui));
     // Hidden (#1945): neither the buttons nor the … menu; the title centres as before.
     let toolbar = if app.ui.quick_access_toolbar { quick_access(app, ui) } else { None };
-    super::union([Some(switch), toolbar].into_iter().flatten())
+    super::union([switch, toolbar].into_iter().flatten())
 }
 
 /// The AutoSave switch: off and with the reason as its tooltip when AutoSave can't cover the document (#196,
@@ -136,7 +140,7 @@ fn autosave(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
 /// The user's Quick Access Toolbar commands, then the menu button that customizes it (#376); returns the rect they
 /// took.
 fn quick_access(app: &mut WordApp, ui: &mut Ui) -> Option<egui::Rect> {
-    let ids: Vec<String> = app.session.ribbon.qat().into_iter().map(str::to_string).collect();
+    let ids: Vec<String> = app.session.ribbon.qat().into_iter().filter(|id| !app.host_keeps(id)).map(str::to_string).collect();
     let ctx = ui.ctx().clone();
     let mut rects = Vec::new();
     // The buttons are an inspected region, so the keytips badge them.
@@ -236,7 +240,7 @@ fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     // No `open` binding: with one the framework leaves the opening to the app, without it the opener opens the menu.
     Menu::new(tl!("Customize Quick Access Toolbar").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| {
         MenuItem::heading(tl!("Customize Quick Access Toolbar").to_string()).show(ui);
-        for &id in &QAT_MENU {
+        for &id in QAT_MENU.iter().filter(|id| !app.host_keeps(id)) {
             let Some(spec) = app.session.registry.get(id) else { continue };
             let on = app.session.ribbon.qat().contains(&id);
             let key = if on { "qatRemove" } else { "qatAdd" };
@@ -276,7 +280,7 @@ const DISCORD_ICON: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("wo
 /// search shows its magnifier alone as well.
 fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
     let mut rects = vec![super::search::show(app, ui, step >= 2)];
-    if app.ui.show_discord {
+    if app.ui.show_discord && !app.host_files() {
         let tip = TooltipSpec::new(tl!("Join the ArtCraft community on Discord").to_string());
         let clicked = if step >= 1 {
             let out = IconButton::new(IconId::new("discordPill"))

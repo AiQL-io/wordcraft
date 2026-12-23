@@ -121,11 +121,15 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     // contextual ones (the Outlining tab right after File). A contextual tab (Table, Picture
     // Format) may be stored while the selection moved away, and a tab may have been hidden.
     let user_tabs = app.session.ribbon.tabs().into_owned();
-    let mut names: Vec<(String, bool)> = vec![("File".to_string(), false)];
-    names.extend(user_tabs.iter().filter(|e| !e.hidden).map(|e| (e.name.clone(), e.custom)));
+    let mut names: Vec<(String, bool)> = Vec::new();
+    if app.tab_shown("File") {
+        names.push(("File".to_string(), false));
+    }
+    let after_file = names.len();
+    names.extend(user_tabs.iter().filter(|e| !e.hidden && (e.custom || app.tab_shown(&e.name))).map(|e| (e.name.clone(), e.custom)));
     for ct in contextual_tabs(&app.session) {
         if ct == "Outlining" {
-            names.insert(1.min(names.len()), (ct.to_string(), false));
+            names.insert(after_file, (ct.to_string(), false));
         } else if !names.iter().any(|(n, _)| n == ct) {
             names.push((ct.to_string(), false));
         }
@@ -176,7 +180,8 @@ pub fn show(app: &mut WordApp, ui: &mut Ui) -> RibbonOutput<String> {
     let mut collapsed = app.ui.ribbon_collapsed;
     let context_open = std::cell::Cell::new(false);
     let out = Ribbon::new(tl!("Ribbon").to_string(), &tabs, Bind::given(app.ui.tab.clone()))
-        .trailing(&ends)
+        // A page that keeps the files shares them itself, so Share (the last end) goes.
+        .trailing(if app.host_files() { &ends[..ends.len() - 1] } else { &ends })
         .minimised(Bind::bound(&mut collapsed))
         .context_menu(&mut |ui, request, _| {
             context_open.set(true);

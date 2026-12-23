@@ -103,6 +103,18 @@ and guard leaving the page while changes are unsaved. `&author=` on the iframe's
 user for the comments and tracked changes the app creates. Opening `?host=parent` outside an
 iframe gives the normal app with downloads.
 
+### Files managed by the page (`&files=host`)
+
+A page that keeps the files itself, where the user already opened this one, adds `&files=host` to the
+iframe's URL (it counts only in host mode). WordCraft then edits that one document:
+
+- New, open, recover, close, rename, Save As, export, AutoSave and encryption are refused, from the ribbon,
+  the keys, the search and the panels alike, and are not shown. So are Finish & Merge, Labels and a separate
+  envelope, which make a new document, the File and Help tabs, Share, the document's name and saved state,
+  and the pages about the app (About, community, updates). Save, printing and the user's own settings stay.
+- A document dropped on the window is refused with a message; pictures, fonts and recipient lists still go in.
+- The page itself can still run any command through `window.wordcraft`, exports included.
+
 ## Same-document host mode (no iframe)
 
 A host application can also run WordCraft from its own document: it loads the wasm-bindgen module

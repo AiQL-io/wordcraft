@@ -22,6 +22,7 @@ pub(crate) use files::Closing;
 pub(crate) use files::suggested_stem;
 pub(crate) mod fonts;
 mod frame;
+pub(crate) mod host_files;
 mod input;
 mod pictures;
 mod prefs;
@@ -147,6 +148,7 @@ impl WordApp {
             zotero: zotero::ZoteroLink::default(),
             ctx: None,
             ime_origin: false,
+            host_opening: false,
             user_origin: false,
             read_aloud_error: None,
             autosave_path: None,

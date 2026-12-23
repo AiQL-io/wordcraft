@@ -881,13 +881,7 @@ impl WordApp {
                     self.quit();
                 }
                 // An OS open request that arrived as bytes, with no path.
-                Intake::Bytes { name, bytes } => {
-                    let data = wordcraft_engine::cmd::insert::base64_encode(bytes.as_ref());
-                    if let Err(e) = self.run("file.open", json!({"path": name, "data": data})) {
-                        self.report_open_failure(&name, &e);
-                    }
-                    self.ui.backstage = false;
-                }
+                Intake::Bytes { name, bytes } => self.open_bytes(&name, &bytes),
             }
         }
     }

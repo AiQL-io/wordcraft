@@ -192,10 +192,9 @@ pub(crate) fn show(ui: &mut Ui, cx: &mut BodyCx<'_>, app: &mut WordApp) {
     let page_band = (band - craft::ui::contract::pad_of(&craft::ui::runtime::env::Env::of(ui).tokens, Pad::Page)).max(0.0);
     let choice = MenuChoice::default();
     let current = app.ui.backstage_page.clone();
-    let show_discord = app.ui.show_discord;
     // The row starts at the reading start, so the side menu is at the right in a mirrored interface.
     let _ = Row::new().fill().show(ui, |ui, _| {
-        side_menu(ui, band, &current, has_document, show_discord, &choice);
+        side_menu(ui, app, band, &current, &choice);
         let print = current == "print";
         // Stacked rows' spacing between a page's controls, as production's (Browse… over Browse in WordCraft…).
         // The page stands on the window's background (production's `t.ribbon`, #f9f9f9 light), not the white panel,
@@ -286,7 +285,7 @@ fn back_button(ui: &mut Ui) {
 /// The side menu: Back, one button per page (the page buttons are one inspected region, from which
 /// the keytips take their rects), then About and the community link unless the user turned the
 /// community button off, as the title bar's pill does.
-fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_discord: bool, choice: &MenuChoice) {
+fn side_menu(ui: &mut Ui, app: &WordApp, band: f32, current: &str, choice: &MenuChoice) {
     // At least the side menu's width and as tall as the window, About at its foot (production's 200 pt full-height
     // rail); its rows are the side menu place's (production's 38 pt rows of 14 pt names).
     let _ = Stack::new()
@@ -309,7 +308,7 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
                 |overrides| {
                     overrides.values.set(ControlPlace::SideMenu);
                 },
-                |ui| footer_links(ui, show_discord, choice),
+                |ui| footer_links(ui, app, choice),
             );
         })
         .show(ui, |ui, _| {
@@ -320,15 +319,18 @@ fn side_menu(ui: &mut Ui, band: f32, current: &str, has_document: bool, show_dis
                     |overrides| {
                         overrides.values.set(ControlPlace::SideMenu);
                     },
-                    |ui| page_rows(ui, current, has_document),
+                    |ui| page_rows(ui, app, current),
                 );
             });
         });
 }
 
 /// The side menu's foot: the community link (unless the user turned it off) above About.
-fn footer_links(ui: &mut Ui, show_discord: bool, choice: &MenuChoice) {
-    if show_discord {
+fn footer_links(ui: &mut Ui, app: &WordApp, choice: &MenuChoice) {
+    if app.host_files() {
+        return;
+    }
+    if app.ui.show_discord {
         // The face paints the translated name, which is also the accessible name, so it starts with what is seen.
         let button = menu_button("Discord community", crate::icons::id("discordPill")).id_salt("backstage-discord");
         if clicked(&button.show(ui)) {
@@ -348,10 +350,10 @@ fn menu_button(name: &str, icon: IconId) -> Button<'static> {
 }
 
 /// The side menu's page rows, one full-width button per page.
-fn page_rows(ui: &mut Ui, current: &str, has_document: bool) {
-    for (id, name, icon) in PAGES {
+fn page_rows(ui: &mut Ui, app: &WordApp, current: &str) {
+    for (id, name, icon) in PAGES.into_iter().filter(|(id, ..)| app.file_page_shown(id)) {
         // No document open (#1129): Info, Save, Save As, Print and Export are greyed out.
-        let on = has_document || works_without_document(id);
+        let on = app.has_document() || works_without_document(id);
         let _ = menu_button(name, crate::icons::id(icon))
             .id_salt(("backstage-page", id))
             .command(CommandRef::with_params("ui.backstage", json!({ "value": true, "page": id })))

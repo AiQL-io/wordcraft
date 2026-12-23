@@ -125,8 +125,10 @@ pub fn start() {
                     let messages = Rc::new(RefCell::new(Vec::new()));
                     let mut services = services(&host, ctx.clone(), dirty, messages.clone(), intake);
                     if let Some(bridge) = &app_bridge {
+                        services.host_files = query_param("files").as_deref() == Some("host");
                         bridge.connect(&mut services, sender.clone());
                     }
+                    let host_files = services.host_files;
                     let requests = crate::api::install(ctx.clone());
                     let mut app =
                         WordApp::new(session, services).with_host(host).with_settings(settings.clone()).with_control(ControlChannel::new(requests));
@@ -139,8 +141,9 @@ pub fn start() {
                         let doc = app.session.normal_document();
                         app.session.set_document(doc);
                     }
-                    // No document to show: start on File › Home, as the desktop app does (#766).
-                    if !sample {
+                    // No document to show: start on File › Home, as the desktop app does (#766). A page that keeps
+                    // the files is about to send one.
+                    if !sample && !host_files {
                         app.start_screen();
                     }
                     // The host's name for the user signs this visit's work, but isn't stored as the
