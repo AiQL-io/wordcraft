@@ -23,6 +23,7 @@ const PAGE_KEEPS: &[&str] = &[
     "file.encrypt",
     "file.exportPdf",
     "file.exportPng",
+    "file.printPdf",
     "file.strictReport",
     "file.versions",
     "file.listTemplates",

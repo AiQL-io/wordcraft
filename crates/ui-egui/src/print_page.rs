@@ -337,14 +337,14 @@ fn settings(app: &mut WordApp, ui: &mut Ui, lay: &Arc<DocLayout>, hide_message: 
         }
         app.print.settings.copies = app.printing.settings.copies;
     } else if app.host_files() {
-        // Copies in other formats are the page's to make.
+        // Copies, a PDF too, are the page's to make.
     } else if can_print {
         Text::new(tl!("Send the document straight to the system print dialog, or save a copy in another format below.")).show(ui);
     } else {
         Text::new(tl!("Save a copy in another format. Printing goes through a PDF you can print from any viewer.")).show(ui);
     }
     crate::printing::update_papers(app, false, Some(ui.ctx()));
-    if clicked(&Button::new(tl!("Save these pages as PDF…")).id_salt("save-pdf").sizing(Sizing::FillWidth).show(ui)) {
+    if !app.host_files() && clicked(&Button::new(tl!("Save these pages as PDF…")).id_salt("save-pdf").sizing(Sizing::FillWidth).show(ui)) {
         app.print_pdf_dialog();
     }
 
